@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NeuroEval Internal Benchmark Report</title>
+</head>
+<body>
+    <!-- Cover Page -->
+    <div class="cover-page">
+        <div class="cover-content">
+            <h1 class="main-title">NeuroEval</h1>
+            <h2 class="subtitle">Internal Benchmark Report</h2>
+            <h3 class="sub-subtitle">Multimodal Behavioral & Integrity Analysis</h3>
+            <div class="cover-meta">
+                <p><strong>Date:</strong> {{REPORT_DATE}}</p>
+                <p><strong>Version:</strong> {{REPORT_VERSION}}</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="page-break"></div>
+
+    <!-- Executive Summary -->
+    <section class="section">
+        <h1 class="section-title">Executive Summary</h1>
+        <div class="summary-grid">
+            <div class="metric-card">
+                <h3>Average Dissonance</h3>
+                <p class="metric-value">{{AVG_DISSONANCE}}</p>
+            </div>
+            <div class="metric-card">
+                <h3>Max Dissonance</h3>
+                <p class="metric-value">{{MAX_DISSONANCE}}</p>
+            </div>
+            <div class="metric-card">
+                <h3>Gaze Stability</h3>
+                <p class="metric-value">{{GAZE_STABILITY}}</p>
+            </div>
+            <div class="metric-card">
+                <h3>Lip-Sync Integrity</h3>
+                <p class="metric-value">{{LIP_SYNC_INTEGRITY}}</p>
+            </div>
+            <div class="metric-card">
+                <h3>Authenticity Score</h3>
+                <p class="metric-value">{{AUTHENTICITY_SCORE}}</p>
+            </div>
+            <div class="metric-card">
+                <h3>Cheating Risk</h3>
+                <p class="metric-value">{{CHEATING_RISK}}</p>
+            </div>
+        </div>
+    </section>
+
+    <div class="page-break"></div>
+
+    <!-- Model Accuracy -->
+    <section class="section">
+        <h1 class="section-title">Model Accuracy Tables</h1>
+        <p class="section-intro">This section presents the accuracy metrics for each ML component in the NeuroEval system.</p>
+        {{ACCURACY_TABLE}}
+    </section>
+
+    <div class="page-break"></div>
+
+    <!-- Stress Testing Results -->
+    <section class="section">
+        <h1 class="section-title">Stress-Testing Results</h1>
+        <p class="section-intro">Performance metrics under load conditions.</p>
+        
+        <h2 class="subsection-title">Performance Metrics</h2>
+        {{STRESS_TEST_TABLE}}
+        
+        <h2 class="subsection-title">Latency Distribution</h2>
+        <div class="chart-container">
+            <img src="{{CHART_LATENCY}}" alt="Latency Distribution" class="chart-image">
+        </div>
+        
+        <h2 class="subsection-title">CPU Usage Over Time</h2>
+        <div class="chart-container">
+            <img src="{{CHART_CPU_USAGE}}" alt="CPU Usage" class="chart-image">
+        </div>
+        
+        <h2 class="subsection-title">FPS Variation</h2>
+        <div class="chart-container">
+            <img src="{{CHART_FPS_VARIATION}}" alt="FPS Variation" class="chart-image">
+        </div>
+    </section>
+
+    <div class="page-break"></div>
+
+    <!-- False Positive Rates -->
+    <section class="section">
+        <h1 class="section-title">False-Positive Rates</h1>
+        <p class="section-intro">Analysis of false positive detections across different proctoring categories.</p>
+        
+        <h2 class="subsection-title">False Positive Rates by Category</h2>
+        {{FALSE_POSITIVE_TABLE}}
+        
+        <h2 class="subsection-title">False Positive Rates Visualization</h2>
+        <div class="chart-container">
+            <img src="{{CHART_FALSE_POSITIVES}}" alt="False Positives" class="chart-image">
+        </div>
+    </section>
+
+    <div class="page-break"></div>
+
+    <!-- Emotional Dissonance Distribution -->
+    <section class="section">
+        <h1 class="section-title">Emotional Dissonance Distribution</h1>
+        <p class="section-intro">Statistical analysis of emotional dissonance scores across all sessions.</p>
+        
+        <div class="stats-grid">
+            <div class="stat-item">
+                <strong>Mean:</strong> {{DISSONANCE_MEAN}}
+            </div>
+            <div class="stat-item">
+                <strong>Median:</strong> {{DISSONANCE_MEDIAN}}
+            </div>
+            <div class="stat-item">
+                <strong>Variance:</strong> {{DISSONANCE_VAR}}
+            </div>
+            <div class="stat-item">
+                <strong>Standard Deviation:</strong> {{DISSONANCE_STD}}
+            </div>
+        </div>
+        
+        <div class="chart-container">
+            <img src="{{CHART_DISSONANCE_HIST}}" alt="Dissonance Distribution" class="chart-image">
+        </div>
+    </section>
+
+    <div class="page-break"></div>
+
+    <!-- Lip-Sync Deviation Analysis -->
+    <section class="section">
+        <h1 class="section-title">Lip-Sync Deviation vs Ground Truth</h1>
+        <p class="section-intro">Comparison of predicted lip-sync deviations against ground truth measurements.</p>
+        
+        <div class="stats-grid">
+            <div class="stat-item">
+                <strong>Mean Error:</strong> {{LIPSYNC_MEAN_ERROR}}
+            </div>
+            <div class="stat-item">
+                <strong>RMSE:</strong> {{LIPSYNC_RMSE}}
+            </div>
+            <div class="stat-item">
+                <strong>Correlation:</strong> {{LIPSYNC_CORRELATION}}
+            </div>
+        </div>
+        
+        <div class="chart-container">
+            <img src="{{CHART_LIP_SYNC_SCATTER}}" alt="Lip-Sync Scatter" class="chart-image">
+        </div>
+        
+        <div class="interpretation-box">
+            <h3>Interpretation Summary</h3>
+            <p>The scatter plot shows the relationship between predicted and ground truth lip-sync deviations. Points closer to the diagonal line indicate better prediction accuracy. The correlation coefficient of {{LIPSYNC_CORRELATION}} indicates the strength of the relationship between predictions and ground truth.</p>
+        </div>
+    </section>
+
+    <div class="page-break"></div>
+
+    <!-- Final Summary & Insights -->
+    <section class="section">
+        <h1 class="section-title">Final Summary & Insights</h1>
+        <div class="insights-content">
+            {{INSIGHTS}}
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <div class="footer">
+        <p>NeuroEval Internal Benchmark Report | Generated on {{REPORT_DATE}} | Version {{REPORT_VERSION}}</p>
+        <p class="page-number">Page <span class="page"></span></p>
+    </div>
+</body>
+</html>
+
+

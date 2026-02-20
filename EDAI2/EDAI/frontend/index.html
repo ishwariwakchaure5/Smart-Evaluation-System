@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NeuroEval Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        // Configure Tailwind for dark mode
+        tailwind.config = {
+            darkMode: 'class'
+        };
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="css/dark-mode-fix.css">
+</head>
+<body class="bg-gray-50 dark:bg-gray-900 transition-colors duration-200">
+    <!-- Top Navigation Bar -->
+    <nav class="bg-white dark:bg-gray-800 shadow-lg fixed top-0 left-0 right-0 z-50">
+        <div class="px-6 py-4 flex items-center justify-between">
+            <div class="flex items-center space-x-4">
+                <h1 class="text-2xl font-bold text-gray-800 dark:text-white">NeuroEval Dashboard</h1>
+            </div>
+            <div class="flex items-center space-x-4">
+                <!-- Start Evaluation Button -->
+                <a href="start-evaluation.html" class="px-4 py-2 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-lg font-semibold hover:from-blue-700 hover:to-purple-700 transition-all transform hover:scale-105 shadow-lg">
+                    Start Evaluation
+                </a>
+                <!-- Session Selector -->
+                <div class="relative flex items-center space-x-2">
+                    <select id="sessionSelector" class="bg-white dark:bg-gray-700 text-gray-800 dark:text-white border border-gray-300 dark:border-gray-600 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="">Select Session</option>
+                    </select>
+                    <button id="refreshSessions" class="p-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition-colors" title="Refresh Sessions">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                        </svg>
+                    </button>
+                </div>
+                <!-- Dark Mode Toggle -->
+                <button id="darkModeToggle" class="p-2 rounded-lg bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-white hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors">
+                    <svg id="darkIcon" class="w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path>
+                    </svg>
+                    <svg id="lightIcon" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="flex pt-16">
+        <!-- Left Sidebar -->
+        <aside class="w-64 bg-white dark:bg-gray-800 shadow-lg h-screen fixed left-0 top-16 overflow-y-auto">
+            <nav class="p-4 space-y-2">
+                <a href="#overview" class="nav-link block px-4 py-3 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors" data-section="overview">
+                    Overview
+                </a>
+                <a href="#behavior" class="nav-link block px-4 py-3 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors" data-section="behavior">
+                    Behavior Metrics
+                </a>
+                <a href="#emotion" class="nav-link block px-4 py-3 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors" data-section="emotion">
+                    Emotion Analysis
+                </a>
+                <a href="#gaze" class="nav-link block px-4 py-3 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors" data-section="gaze">
+                    Gaze Analysis
+                </a>
+                <a href="#audio" class="nav-link block px-4 py-3 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors" data-section="audio">
+                    Audio/Prosody Analysis
+                </a>
+                <a href="#integrity" class="nav-link block px-4 py-3 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors" data-section="integrity">
+                    Integrity Flags
+                </a>
+                <a href="#downloads" class="nav-link block px-4 py-3 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors" data-section="downloads">
+                    Downloads
+                </a>
+            </nav>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="flex-1 ml-64 p-6">
+            <!-- Loading Overlay -->
+            <div id="loadingOverlay" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
+                <div class="bg-white dark:bg-gray-800 rounded-lg p-8 text-center">
+                    <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto mb-4"></div>
+                    <p class="text-gray-800 dark:text-white">Loading session data...</p>
+                </div>
+            </div>
+
+            <!-- Overview Section -->
+            <section id="overview" class="section-content">
+                <h2 class="text-3xl font-bold text-gray-800 dark:text-white mb-6">Session Overview</h2>
+                
+                <!-- Summary Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+                    <!-- Candidate Snapshot Card -->
+                    <div class="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6">
+                        <h3 class="text-lg font-semibold text-gray-800 dark:text-white mb-4">Candidate Snapshot</h3>
+                        <div id="candidateInfo" class="space-y-2 text-gray-600 dark:text-gray-400">
+                            <p><span class="font-medium">ID:</span> <span id="candidateId">-</span></p>
+                            <p><span class="font-medium">Session:</span> <span id="sessionId">-</span></p>
+                            <p><span class="font-medium">Duration:</span> <span id="sessionDuration">-</span></p>
+                        </div>
+                    </div>
+
+                    <!-- Metrics Summary Card -->
+                    <div class="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6">
+                        <h3 class="text-lg font-semibold text-gray-800 dark:text-white mb-4">Metrics Summary</h3>
+                        <div id="metricsSummary" class="space-y-2">
+                            <div class="flex justify-between">
+                                <span class="text-gray-600 dark:text-gray-400">Authenticity:</span>
+                                <span id="authenticityScore" class="font-bold">-</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-gray-600 dark:text-gray-400">Cheating Risk:</span>
+                                <span id="cheatingScore" class="font-bold">-</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-gray-600 dark:text-gray-400">Lip-Sync:</span>
+                                <span id="lipSyncScore" class="font-bold">-</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Proctoring Flags Card -->
+                    <div class="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6">
+                        <h3 class="text-lg font-semibold text-gray-800 dark:text-white mb-4">Proctoring Flags</h3>
+                        <div id="flagsSummary" class="space-y-2">
+                            <div class="flex justify-between">
+                                <span class="text-gray-600 dark:text-gray-400">Total Flags:</span>
+                                <span id="totalFlags" class="font-bold">0</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-gray-600 dark:text-gray-400">Critical:</span>
+                                <span id="criticalFlags" class="font-bold text-red-600">0</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-gray-600 dark:text-gray-400">High:</span>
+                                <span id="highFlags" class="font-bold text-orange-600">0</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Behavior Insights Card -->
+                <div class="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6 mb-8">
+                    <h3 class="text-lg font-semibold text-gray-800 dark:text-white mb-4">Behavior Insights</h3>
+                    <div id="behaviorInsights" class="text-gray-600 dark:text-gray-400">
+                        <p>Loading insights...</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Behavior Metrics Section -->
+            <section id="behavior" class="section-content hidden">
+                <h2 class="text-3xl font-bold text-gray-800 dark:text-white mb-6">Behavior Metrics</h2>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Cognitive Load Curve -->
+                    <div class="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6">
+                        <h3 class="text-lg font-semibold text-gray-800 dark:text-white mb-4">Cognitive Load Curve</h3>
+                        <canvas id="cognitiveLoadChart"></canvas>
+                    </div>
+
+                    <!-- Emotional Dissonance Timeline -->
+                    <div class="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6">
+                        <h3 class="text-lg font-semibold text-gray-800 dark:text-white mb-4">Emotional Dissonance Timeline</h3>
+                        <canvas id="dissonanceChart"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Emotion Analysis Section -->
+            <section id="emotion" class="section-content hidden">
+                <h2 class="text-3xl font-bold text-gray-800 dark:text-white mb-6">Emotion Analysis</h2>
+                
+                <div class="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6 mb-6">
+                    <h3 class="text-lg font-semibold text-gray-800 dark:text-white mb-4">Audio-Visual Emotion Timeline</h3>
+                    <canvas id="emotionTimelineChart"></canvas>
+                </div>
+
+                <div class="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6">
+                    <h3 class="text-lg font-semibold text-gray-800 dark:text-white mb-4">Emotion Comparison</h3>
+                    <canvas id="audioVisualChart"></canvas>
+                </div>
+            </section>
+
+            <!-- Gaze Analysis Section -->
+            <section id="gaze" class="section-content hidden">
+                <h2 class="text-3xl font-bold text-gray-800 dark:text-white mb-6">Gaze Analysis</h2>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Gaze Stability Graph -->
+                    <div class="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6">
+                        <h3 class="text-lg font-semibold text-gray-800 dark:text-white mb-4">Gaze Direction Over Time</h3>
+                        <canvas id="gazeChart"></canvas>
+                    </div>
+
+                    <!-- Gaze Heatmap -->
+                    <div class="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6">
+                        <h3 class="text-lg font-semibold text-gray-800 dark:text-white mb-4">Gaze Pattern Heatmap</h3>
+                        <canvas id="gazeHeatmapChart"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Audio/Prosody Analysis Section -->
+            <section id="audio" class="section-content hidden">
+                <h2 class="text-3xl font-bold text-gray-800 dark:text-white mb-6">Audio/Prosody Analysis</h2>
+                
+                <div class="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6">
+                    <h3 class="text-lg font-semibold text-gray-800 dark:text-white mb-4">Audio Features Timeline</h3>
+                    <canvas id="audioProsodyChart"></canvas>
+                </div>
+            </section>
+
+            <!-- Integrity Flags Section -->
+            <section id="integrity" class="section-content hidden">
+                <h2 class="text-3xl font-bold text-gray-800 dark:text-white mb-6">Integrity Flags</h2>
+                
+                <!-- Lip-Sync Deviation -->
+                <div class="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6 mb-6">
+                    <h3 class="text-lg font-semibold text-gray-800 dark:text-white mb-4">Lip-Sync Deviation Curve</h3>
+                    <canvas id="lipSyncChart"></canvas>
+                </div>
+
+                <!-- Flags Table -->
+                <div class="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6">
+                    <h3 class="text-lg font-semibold text-gray-800 dark:text-white mb-4">Proctoring Events</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left">
+                            <thead class="bg-gray-100 dark:bg-gray-700">
+                                <tr>
+                                    <th class="px-4 py-3 text-gray-800 dark:text-white">Timestamp</th>
+                                    <th class="px-4 py-3 text-gray-800 dark:text-white">Flag Type</th>
+                                    <th class="px-4 py-3 text-gray-800 dark:text-white">Severity</th>
+                                    <th class="px-4 py-3 text-gray-800 dark:text-white">Description</th>
+                                </tr>
+                            </thead>
+                            <tbody id="flagsTableBody" class="text-gray-600 dark:text-gray-400">
+                                <tr>
+                                    <td colspan="4" class="px-4 py-8 text-center">No flags detected</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Downloads Section -->
+            <section id="downloads" class="section-content hidden">
+                <h2 class="text-3xl font-bold text-gray-800 dark:text-white mb-6">Downloads</h2>
+                
+                <div class="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6">
+                    <h3 class="text-lg font-semibold text-gray-800 dark:text-white mb-4">Export Reports</h3>
+                    <div class="space-y-4">
+                        <button id="downloadPDF" class="w-full md:w-auto px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
+                            Download PDF Report
+                        </button>
+                        <button id="downloadCSV" class="w-full md:w-auto px-6 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors">
+                            Download CSV Data
+                        </button>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script src="js/api.js?v=2"></script>
+    <script src="js/charts/dissonanceChart.js"></script>
+    <script src="js/charts/gazeChart.js"></script>
+    <script src="js/charts/emotionTimelineChart.js"></script>
+    <script src="js/charts/audioVisualChart.js"></script>
+    <script src="js/charts/cognitiveLoadChart.js"></script>
+    <script src="js/charts/lipSyncChart.js"></script>
+    <script src="js/charts/audioProsodyChart.js"></script>
+    <script src="js/dashboard.js?v=2"></script>
+</body>
+</html>
+

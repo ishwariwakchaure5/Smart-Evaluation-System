@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MCQ Test - NeuroEval</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .option-card {
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+        .option-card:hover {
+            background: #f3f4f6;
+        }
+        .option-card.selected {
+            background: #3b82f6;
+            color: white;
+            border-color: #2563eb;
+        }
+        #videoPreview {
+            transform: scaleX(-1);
+        }
+        .timer {
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <div class="flex h-screen">
+        <!-- Main Test Area (70%) -->
+        <div class="w-[70%] flex flex-col">
+            <!-- Header -->
+            <div class="bg-white shadow-md px-6 py-4 flex justify-between items-center">
+                <div>
+                    <h1 class="text-2xl font-bold text-gray-800" id="topicTitle">Test</h1>
+                    <p class="text-sm text-gray-500">Session: <span id="sessionId" class="font-mono">-</span></p>
+                </div>
+                <div class="flex items-center gap-6">
+                    <div class="text-center">
+                        <p class="text-sm text-gray-500">Question</p>
+                        <p class="text-xl font-bold"><span id="currentQ">1</span>/<span id="totalQ">30</span></p>
+                    </div>
+                    <div class="text-center timer">
+                        <p class="text-sm text-gray-500">Time Remaining</p>
+                        <p class="text-2xl font-bold text-red-600" id="timer">45:00</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Question Area -->
+            <div class="flex-1 overflow-y-auto p-6">
+                <div class="max-w-4xl mx-auto">
+                    <!-- Question -->
+                    <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+                        <div class="flex justify-between items-start mb-4">
+                            <span class="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm font-semibold" id="difficulty">Medium</span>
+                            <span class="text-gray-500 text-sm">Question <span id="qNum">1</span></span>
+                        </div>
+                        <h2 class="text-xl font-semibold text-gray-800 mb-4" id="questionText">Loading question...</h2>
+                    </div>
+
+                    <!-- Options -->
+                    <div class="space-y-3" id="optionsContainer">
+                        <!-- Options will be inserted here -->
+                    </div>
+
+                    <!-- Navigation -->
+                    <div class="flex justify-between mt-8">
+                        <button id="prevBtn" class="bg-gray-300 text-gray-700 px-6 py-3 rounded-lg font-semibold hover:bg-gray-400 transition disabled:opacity-50" disabled>
+                            Previous
+                        </button>
+                        <button id="nextBtn" class="bg-blue-600 text-white px-6 py-3 rounded-lg font-semibold hover:bg-blue-700 transition">
+                            Next
+                        </button>
+                        <button id="submitBtn" class="bg-green-600 text-white px-8 py-3 rounded-lg font-semibold hover:bg-green-700 transition hidden">
+                            Submit Test
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Progress Bar -->
+            <div class="bg-white border-t px-6 py-3">
+                <div class="flex justify-between text-sm text-gray-600 mb-2">
+                    <span>Progress</span>
+                    <span><span id="answered">0</span>/30 answered</span>
+                </div>
+                <div class="w-full bg-gray-200 rounded-full h-2">
+                    <div id="progressBar" class="bg-blue-600 h-2 rounded-full transition-all" style="width: 0%"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Video Sidebar (30%) -->
+        <div class="w-[30%] bg-gray-900 flex flex-col">
+            <!-- Video Preview -->
+            <div class="flex-1 relative">
+                <video id="videoPreview" autoplay muted class="w-full h-full object-cover"></video>
+                <div class="absolute top-4 left-4 bg-black bg-opacity-50 text-white px-3 py-1 rounded-full text-sm">
+                    <span class="inline-block w-2 h-2 bg-red-500 rounded-full animate-pulse mr-2"></span>
+                    Recording
+                </div>
+                <div class="absolute bottom-4 left-4 right-4 bg-black bg-opacity-70 text-white p-3 rounded-lg text-sm">
+                    <p class="font-semibold mb-1">Proctoring Active</p>
+                    <p class="text-xs">Your video is being monitored for integrity</p>
+                </div>
+            </div>
+
+            <!-- Quick Navigation -->
+            <div class="bg-gray-800 p-4 overflow-y-auto" style="max-height: 300px;">
+                <h3 class="text-white font-semibold mb-3">Question Navigator</h3>
+                <div class="grid grid-cols-5 gap-2" id="questionNav">
+                    <!-- Question numbers will be inserted here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Submit Confirmation Modal -->
+    <div id="submitModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div class="bg-white rounded-lg p-8 max-w-md">
+            <h3 class="text-2xl font-bold mb-4">Submit Test?</h3>
+            <p class="text-gray-600 mb-2">You have answered <span id="modalAnswered">0</span> out of 30 questions.</p>
+            <p class="text-gray-600 mb-6">Unanswered questions will be marked as incorrect.</p>
+            <div class="flex gap-4">
+                <button id="cancelSubmit" class="flex-1 bg-gray-300 text-gray-700 py-3 rounded-lg font-semibold hover:bg-gray-400">
+                    Cancel
+                </button>
+                <button id="confirmSubmit" class="flex-1 bg-green-600 text-white py-3 rounded-lg font-semibold hover:bg-green-700">
+                    Submit
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/mcq-questions.js"></script>
+    <script src="js/mcq-test.js"></script>
+</body>
+</html>

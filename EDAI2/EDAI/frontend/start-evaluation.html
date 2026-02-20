@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Start Evaluation - NeuroEval</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .card-hover {
+            transition: all 0.3s;
+        }
+        .card-hover:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3);
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-gray-900 via-blue-900 to-gray-900 min-h-screen text-white">
+    <div class="container mx-auto px-4 py-12">
+        <!-- Header -->
+        <div class="text-center mb-12">
+            <h1 class="text-5xl font-bold mb-4">NeuroEval</h1>
+            <p class="text-xl text-gray-300">AI-Driven Evaluation & Proctoring System</p>
+        </div>
+
+        <!-- Evaluation Options -->
+        <div class="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-8 mb-12">
+            <!-- Solo Evaluation -->
+            <div class="card-hover bg-gray-800 rounded-2xl p-8 border border-gray-700">
+                <div class="flex items-center justify-center w-16 h-16 bg-blue-600 rounded-full mb-6">
+                    <svg class="w-8 h-8" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"></path>
+                    </svg>
+                </div>
+                <h2 class="text-2xl font-bold mb-8">Solo Evaluation</h2>
+                <a href="evaluation.html" class="block w-full py-3 bg-blue-600 hover:bg-blue-700 text-center rounded-lg font-semibold transition-colors">
+                    Start Solo Evaluation
+                </a>
+            </div>
+
+            <!-- Video Call Evaluation -->
+            <div class="card-hover bg-gray-800 rounded-2xl p-8 border border-gray-700">
+                <div class="flex items-center justify-center w-16 h-16 bg-purple-600 rounded-full mb-6">
+                    <svg class="w-8 h-8" fill="currentColor" viewBox="0 0 20 20">
+                        <path d="M2 6a2 2 0 012-2h6a2 2 0 012 2v8a2 2 0 01-2 2H4a2 2 0 01-2-2V6zM14.553 7.106A1 1 0 0014 8v4a1 1 0 00.553.894l2 1A1 1 0 0018 13V7a1 1 0 00-1.447-.894l-2 1z"></path>
+                    </svg>
+                </div>
+                <h2 class="text-2xl font-bold mb-8">Video Call Evaluation</h2>
+                <a href="video-call-evaluation.html" class="block w-full py-3 bg-purple-600 hover:bg-purple-700 text-center rounded-lg font-semibold transition-colors">
+                    Start Video Call
+                </a>
+            </div>
+        </div>
+
+        <!-- Quick Links -->
+        <div class="max-w-4xl mx-auto bg-gray-800 rounded-xl p-6 border border-gray-700">
+            <h3 class="text-lg font-semibold mb-4">Quick Links</h3>
+            <div class="grid grid-cols-2 gap-4 max-w-md mx-auto">
+                <a href="index.html" class="text-center p-4 bg-gray-700 hover:bg-gray-600 rounded-lg transition-colors">
+                    <svg class="w-8 h-8 mx-auto mb-2" fill="currentColor" viewBox="0 0 20 20">
+                        <path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z"></path>
+                    </svg>
+                    <span class="text-sm">Dashboard</span>
+                </a>
+                <a href="demo.html" class="text-center p-4 bg-gray-700 hover:bg-gray-600 rounded-lg transition-colors">
+                    <svg class="w-8 h-8 mx-auto mb-2" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"></path>
+                    </svg>
+                    <span class="text-sm">View Demo</span>
+                </a>
+
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="text-center mt-12 text-gray-400 text-sm">
+            <p>NeuroEval - Advanced AI-Driven Evaluation & Proctoring System</p>
+        </div>
+    </div>
+</body>
+</html>

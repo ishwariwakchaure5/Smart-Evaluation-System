@@ -1,0 +1,47 @@
+/* Dark mode fix - ensure proper class application */
+
+html.dark {
+    color-scheme: dark;
+}
+
+html.dark body {
+    background-color: #111827;
+    color: #f9fafb;
+}
+
+/* Force dark mode styles when .dark class is present */
+.dark .bg-white {
+    background-color: #1f2937 !important;
+}
+
+.dark .text-gray-800 {
+    color: #f9fafb !important;
+}
+
+.dark .text-gray-600 {
+    color: #d1d5db !important;
+}
+
+.dark .bg-gray-50 {
+    background-color: #111827 !important;
+}
+
+.dark .bg-gray-100 {
+    background-color: #374151 !important;
+}
+
+.dark .border-gray-300 {
+    border-color: #4b5563 !important;
+}
+
+/* Ensure toggle button works */
+#darkModeToggle {
+    cursor: pointer;
+    user-select: none;
+}
+
+#darkModeToggle:active {
+    transform: scale(0.95);
+}
+
+

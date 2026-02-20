@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Results - NeuroEval</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .score-circle {
+            width: 200px;
+            height: 200px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-center;
+            font-size: 3rem;
+            font-weight: bold;
+            color: white;
+            position: relative;
+        }
+        .score-circle::before {
+            content: '';
+            position: absolute;
+            inset: -10px;
+            border-radius: 50%;
+            padding: 10px;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-purple-50 min-h-screen py-8">
+    <div class="container mx-auto px-4 max-w-7xl">
+        <!-- Header -->
+        <div class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-gray-800 mb-2">Test Results</h1>
+            <p class="text-gray-600">Session: <span id="sessionId" class="font-mono">-</span></p>
+        </div>
+
+        <!-- Score Overview -->
+        <div class="bg-white rounded-xl shadow-lg p-8 mb-8">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <!-- Score Circle -->
+                <div class="flex flex-col items-center justify-center">
+                    <div class="score-circle" id="scoreCircle" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                        <span id="scorePercent">0%</span>
+                    </div>
+                    <p class="text-xl font-semibold mt-4" id="scoreLabel">-</p>
+                </div>
+
+                <!-- Stats -->
+                <div class="col-span-2 grid grid-cols-2 gap-4">
+                    <div class="bg-green-50 rounded-lg p-4">
+                        <p class="text-green-600 text-sm font-semibold mb-1">Correct Answers</p>
+                        <p class="text-3xl font-bold text-green-700" id="correctCount">0</p>
+                    </div>
+                    <div class="bg-red-50 rounded-lg p-4">
+                        <p class="text-red-600 text-sm font-semibold mb-1">Incorrect Answers</p>
+                        <p class="text-3xl font-bold text-red-700" id="incorrectCount">0</p>
+                    </div>
+                    <div class="bg-blue-50 rounded-lg p-4">
+                        <p class="text-blue-600 text-sm font-semibold mb-1">Time Taken</p>
+                        <p class="text-3xl font-bold text-blue-700" id="timeTaken">0:00</p>
+                    </div>
+                    <div class="bg-purple-50 rounded-lg p-4">
+                        <p class="text-purple-600 text-sm font-semibold mb-1">Topic</p>
+                        <p class="text-xl font-bold text-purple-700" id="topicName">-</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+            <!-- Difficulty Analysis -->
+            <div class="bg-white rounded-xl shadow-lg p-6">
+                <h3 class="text-xl font-bold text-gray-800 mb-4">Performance by Difficulty</h3>
+                <canvas id="difficultyChart"></canvas>
+            </div>
+
+            <!-- Time Analysis -->
+            <div class="bg-white rounded-xl shadow-lg p-6">
+                <h3 class="text-xl font-bold text-gray-800 mb-4">Answer Distribution</h3>
+                <canvas id="answerChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Detailed Analysis -->
+        <div class="bg-white rounded-xl shadow-lg p-6 mb-8">
+            <h3 class="text-xl font-bold text-gray-800 mb-4">Question-wise Analysis</h3>
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-4 py-3 text-left text-sm font-semibold text-gray-700">Q#</th>
+                            <th class="px-4 py-3 text-left text-sm font-semibold text-gray-700">Difficulty</th>
+                            <th class="px-4 py-3 text-left text-sm font-semibold text-gray-700">Question</th>
+                            <th class="px-4 py-3 text-left text-sm font-semibold text-gray-700">Your Answer</th>
+                            <th class="px-4 py-3 text-left text-sm font-semibold text-gray-700">Correct Answer</th>
+                            <th class="px-4 py-3 text-center text-sm font-semibold text-gray-700">Result</th>
+                        </tr>
+                    </thead>
+                    <tbody id="questionsTable">
+                        <!-- Questions will be inserted here -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="flex justify-center gap-4">
+            <button onclick="window.location.href='topic-selection.html'" class="bg-blue-600 text-white px-8 py-3 rounded-lg font-semibold hover:bg-blue-700 transition">
+                Take Another Test
+            </button>
+            <button onclick="viewComprehensiveAnalysis()" class="bg-gray-600 text-white px-8 py-3 rounded-lg font-semibold hover:bg-gray-700 transition">
+                View Dashboard
+            </button>
+            <button onclick="window.print()" class="bg-green-600 text-white px-8 py-3 rounded-lg font-semibold hover:bg-green-700 transition">
+                Print Results
+            </button>
+        </div>
+    </div>
+
+    <script>
+        function viewComprehensiveAnalysis() {
+            // Get session ID from results
+            const resultsData = sessionStorage.getItem('testResults');
+            if (resultsData) {
+                const results = JSON.parse(resultsData);
+                window.location.href = `comprehensive-analysis.html?session=${results.sessionId}`;
+            } else {
+                window.location.href = 'comprehensive-analysis.html';
+            }
+        }
+    </script>
+    <script src="js/test-results.js"></script>
+</body>
+</html>

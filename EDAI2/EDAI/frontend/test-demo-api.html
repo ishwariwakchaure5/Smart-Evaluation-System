@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Demo API</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 20px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .test-section {
+            background: white;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        button {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            margin: 5px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        button:hover {
+            background: #45a049;
+        }
+        pre {
+            background: #f4f4f4;
+            padding: 15px;
+            border-radius: 4px;
+            overflow-x: auto;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .success { color: green; }
+        .error { color: red; }
+    </style>
+</head>
+<body>
+    <h1>Demo API Test Page</h1>
+    
+    <div class="test-section">
+        <h2>Test Sessions List</h2>
+        <button onclick="testSessions()">Get Sessions</button>
+        <div id="sessions-result"></div>
+    </div>
+    
+    <div class="test-section">
+        <h2>Test PASS Demo</h2>
+        <button onclick="testPassSummary()">Get PASS Summary</button>
+        <button onclick="testPassTimeline()">Get PASS Timeline</button>
+        <div id="pass-result"></div>
+    </div>
+    
+    <div class="test-section">
+        <h2>Test FAIL Demo</h2>
+        <button onclick="testFailSummary()">Get FAIL Summary</button>
+        <button onclick="testFailTimeline()">Get FAIL Timeline</button>
+        <div id="fail-result"></div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:5050/api';
+
+        async function testSessions() {
+            const resultDiv = document.getElementById('sessions-result');
+            resultDiv.innerHTML = '<p>Loading...</p>';
+            
+            try {
+                const response = await fetch(`${API_BASE}/sessions`);
+                const data = await response.json();
+                
+                const sessions = data.sessions || [];
+                const demoSessions = sessions.filter(s => 
+                    s.session_id === 'demo_pass_001' || 
+                    s.session_id === 'demo_fail_001'
+                );
+                
+                resultDiv.innerHTML = `
+                    <p class="success">✓ Found ${sessions.length} total sessions</p>
+                    <p class="success">✓ Found ${demoSessions.length} demo sessions</p>
+                    <pre>${JSON.stringify(demoSessions, null, 2)}</pre>
+                `;
+            } catch (error) {
+                resultDiv.innerHTML = `<p class="error">✗ Error: ${error.message}</p>`;
+            }
+        }
+
+        async function testPassSummary() {
+            const resultDiv = document.getElementById('pass-result');
+            resultDiv.innerHTML = '<p>Loading summary...</p>';
+            
+            try {
+                const response = await fetch(`${API_BASE}/get_summary/demo_pass_001`);
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    const summary = data.summary || {};
+                    const metrics = data.metrics || {};
+                    
+                    resultDiv.innerHTML = `
+                        <p class="success">✓ PASS Summary loaded</p>
+                        <p><strong>Evaluation:</strong> ${summary.evaluation_result || 'N/A'}</p>
+                        <p><strong>Score:</strong> ${((summary.overall_score || 0) * 100).toFixed(1)}%</p>
+                        <p><strong>Authenticity:</strong> ${((metrics.authenticity_score || 0) * 100).toFixed(1)}%</p>
+                        <pre>${JSON.stringify(data, null, 2)}</pre>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `<p class="error">✗ ${data.message}</p>`;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<p class="error">✗ Error: ${error.message}</p>`;
+            }
+        }
+
+        async function testPassTimeline() {
+            const resultDiv = document.getElementById('pass-result');
+            resultDiv.innerHTML = '<p>Loading timeline...</p>';
+            
+            try {
+                const response = await fetch(`${API_BASE}/get_timeline/demo_pass_001`);
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    const fusionCount = (data.fusion_results || []).length;
+                    const emotionCount = (data.frame_emotions || []).length;
+                    const gazeCount = (data.gaze_frames || []).length;
+                    const audioCount = (data.audio_windows || []).length;
+                    const lipSyncCount = (data.lip_sync_scores || []).length;
+                    const flagCount = (data.integrity_flags || []).length;
+                    
+                    resultDiv.innerHTML = `
+                        <p class="success">✓ PASS Timeline loaded</p>
+                        <p><strong>Fusion Results:</strong> ${fusionCount} points</p>
+                        <p><strong>Frame Emotions:</strong> ${emotionCount} points</p>
+                        <p><strong>Gaze Frames:</strong> ${gazeCount} points</p>
+                        <p><strong>Audio Windows:</strong> ${audioCount} points</p>
+                        <p><strong>Lip Sync Scores:</strong> ${lipSyncCount} points</p>
+                        <p><strong>Integrity Flags:</strong> ${flagCount} flags</p>
+                        <pre>${JSON.stringify(data, null, 2).substring(0, 2000)}...</pre>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `<p class="error">✗ ${data.message}</p>`;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<p class="error">✗ Error: ${error.message}</p>`;
+            }
+        }
+
+        async function testFailSummary() {
+            const resultDiv = document.getElementById('fail-result');
+            resultDiv.innerHTML = '<p>Loading summary...</p>';
+            
+            try {
+                const response = await fetch(`${API_BASE}/get_summary/demo_fail_001`);
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    const summary = data.summary || {};
+                    const metrics = data.metrics || {};
+                    
+                    resultDiv.innerHTML = `
+                        <p class="success">✓ FAIL Summary loaded</p>
+                        <p><strong>Evaluation:</strong> ${summary.evaluation_result || 'N/A'}</p>
+                        <p><strong>Score:</strong> ${((summary.overall_score || 0) * 100).toFixed(1)}%</p>
+                        <p><strong>Authenticity:</strong> ${((metrics.authenticity_score || 0) * 100).toFixed(1)}%</p>
+                        <p><strong>Fail Reasons:</strong> ${(summary.fail_reasons || []).length} issues</p>
+                        <pre>${JSON.stringify(data, null, 2)}</pre>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `<p class="error">✗ ${data.message}</p>`;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<p class="error">✗ Error: ${error.message}</p>`;
+            }
+        }
+
+        async function testFailTimeline() {
+            const resultDiv = document.getElementById('fail-result');
+            resultDiv.innerHTML = '<p>Loading timeline...</p>';
+            
+            try {
+                const response = await fetch(`${API_BASE}/get_timeline/demo_fail_001`);
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    const fusionCount = (data.fusion_results || []).length;
+                    const emotionCount = (data.frame_emotions || []).length;
+                    const gazeCount = (data.gaze_frames || []).length;
+                    const audioCount = (data.audio_windows || []).length;
+                    const lipSyncCount = (data.lip_sync_scores || []).length;
+                    const flagCount = (data.integrity_flags || []).length;
+                    
+                    resultDiv.innerHTML = `
+                        <p class="success">✓ FAIL Timeline loaded</p>
+                        <p><strong>Fusion Results:</strong> ${fusionCount} points</p>
+                        <p><strong>Frame Emotions:</strong> ${emotionCount} points</p>
+                        <p><strong>Gaze Frames:</strong> ${gazeCount} points</p>
+                        <p><strong>Audio Windows:</strong> ${audioCount} points</p>
+                        <p><strong>Lip Sync Scores:</strong> ${lipSyncCount} points</p>
+                        <p><strong>Integrity Flags:</strong> ${flagCount} flags</p>
+                        <pre>${JSON.stringify(data, null, 2).substring(0, 2000)}...</pre>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `<p class="error">✗ ${data.message}</p>`;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<p class="error">✗ Error: ${error.message}</p>`;
+            }
+        }
+
+        // Auto-run tests on load
+        window.addEventListener('load', () => {
+            console.log('Test page loaded. Click buttons to test API endpoints.');
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API Test - NeuroEval</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-900 text-white min-h-screen flex items-center justify-center">
+    <div class="max-w-2xl w-full p-8">
+        <h1 class="text-3xl font-bold mb-8 text-center">API Connection Test</h1>
+        
+        <div class="bg-gray-800 rounded-lg p-6 mb-4">
+            <h2 class="text-xl font-semibold mb-4">Test Start Session API</h2>
+            <button onclick="testStartSession()" 
+                    class="w-full py-3 bg-blue-600 hover:bg-blue-700 rounded-lg font-semibold transition-colors">
+                Test Start Session
+            </button>
+        </div>
+        
+        <div class="bg-gray-800 rounded-lg p-6">
+            <h3 class="text-lg font-semibold mb-2">Console Output:</h3>
+            <pre id="output" class="bg-gray-900 p-4 rounded text-sm overflow-auto max-h-96"></pre>
+        </div>
+        
+        <div class="text-center mt-6">
+            <a href="evaluation.html" class="text-blue-400 hover:text-blue-300">
+                Go to Evaluation Page
+            </a>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:5050/api';
+        
+        function log(message) {
+            const output = document.getElementById('output');
+            const timestamp = new Date().toLocaleTimeString();
+            output.textContent += `[${timestamp}] ${message}\n`;
+            console.log(message);
+        }
+        
+        async function testStartSession() {
+            log('Starting API test...');
+            
+            try {
+                log('Sending POST request to: ' + API_BASE + '/start_session');
+                
+                const requestBody = {
+                    candidate_id: 'test_' + Date.now(),
+                    metadata: { name: 'Test User' }
+                };
+                
+                log('Request body: ' + JSON.stringify(requestBody, null, 2));
+                
+                const response = await fetch(`${API_BASE}/start_session`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(requestBody)
+                });
+                
+                log('Response status: ' + response.status);
+                log('Response headers: ' + JSON.stringify([...response.headers.entries()]));
+                
+                const data = await response.json();
+                log('Response data: ' + JSON.stringify(data, null, 2));
+                
+                if (data.status === 'success') {
+                    log('SUCCESS! Session created with ID: ' + data.session_id);
+                } else {
+                    log('FAILED: ' + (data.message || 'Unknown error'));
+                }
+                
+            } catch (error) {
+                log('ERROR: ' + error.message);
+                log('Error stack: ' + error.stack);
+            }
+        }
+        
+        // Test on page load
+        window.addEventListener('load', () => {
+            log('Page loaded. Ready to test API.');
+            log('Backend URL: ' + API_BASE);
+        });
+    </script>
+</body>
+</html>

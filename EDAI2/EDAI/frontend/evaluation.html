@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Solo Evaluation - NeuroEval</title>
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+    <style>
+        video {
+            transform: scaleX(-1);
+        }
+        canvas {
+            transform: scaleX(-1);
+        }
+        .recording {
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-gray-900 via-blue-900 to-gray-900 min-h-screen text-white">
+    
+    <!-- Setup Screen -->
+    <div id="setupScreen" class="container mx-auto px-4 py-12">
+        <div class="max-w-2xl mx-auto">
+            <div class="text-center mb-8">
+                <h1 class="text-4xl font-bold mb-4">Solo Evaluation</h1>
+                <p class="text-gray-300">Record yourself for self-assessment or evaluation</p>
+            </div>
+            
+            <div class="bg-gray-800 rounded-2xl p-8 border border-gray-700">
+                <div class="mb-6">
+                    <label class="block text-sm font-medium mb-2">Your Name</label>
+                    <input type="text" id="candidateName" placeholder="Enter your name" 
+                           class="w-full px-4 py-3 bg-gray-700 border border-gray-600 rounded-lg focus:outline-none focus:border-blue-500">
+                </div>
+                
+                <div class="mb-6">
+                    <label class="block text-sm font-medium mb-2">Candidate ID (Optional)</label>
+                    <input type="text" id="candidateId" placeholder="Enter candidate ID" 
+                           class="w-full px-4 py-3 bg-gray-700 border border-gray-600 rounded-lg focus:outline-none focus:border-blue-500">
+                </div>
+                
+                <button id="startButton" onclick="startSession()" 
+                        class="w-full py-4 bg-blue-600 hover:bg-blue-700 rounded-lg font-semibold transition-colors">
+                    Start Recording Session
+                </button>
+                <p id="errorMessage" class="mt-4 text-red-400 text-sm hidden"></p>
+            </div>
+            
+            <div class="text-center mt-6">
+                <a href="start-evaluation.html" class="text-gray-400 hover:text-white transition-colors">
+                    ← Back to Start
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Recording Screen -->
+    <div id="recordingScreen" class="hidden h-screen flex flex-col">
+        <!-- Header -->
+        <div class="bg-gray-900/95 px-6 py-4 flex items-center justify-between">
+            <div>
+                <h2 class="text-xl font-semibold">Solo Evaluation - Recording</h2>
+                <p class="text-sm text-gray-400">Candidate: <span id="displayName"></span></p>
+            </div>
+            <div class="flex items-center gap-4">
+                <div class="flex items-center gap-2">
+                    <div id="recordingIndicator" class="w-3 h-3 bg-red-600 rounded-full recording"></div>
+                    <span class="text-sm">Recording</span>
+                </div>
+                <span id="timer" class="text-lg font-mono">00:00</span>
+                <button onclick="endSession()" 
+                        class="px-4 py-2 bg-red-600 hover:bg-red-700 rounded-lg transition-colors">
+                    Stop & Analyze
+                </button>
+            </div>
+        </div>
+        
+        <!-- Video Area -->
+        <div class="flex-1 p-4 bg-black">
+            <div class="h-full flex items-center justify-center relative">
+                <video id="videoPreview" autoplay muted playsinline class="max-h-full rounded-lg shadow-2xl"></video>
+                <canvas id="faceCanvas" class="absolute max-h-full rounded-lg" style="pointer-events: none;"></canvas>
+            </div>
+        </div>
+        
+        <!-- Status Bar -->
+        <div class="bg-gray-900/95 px-6 py-3">
+            <div class="flex items-center justify-between text-sm">
+                <div id="statusMessage" class="text-gray-400">Initializing...</div>
+                <div class="flex items-center gap-4">
+                    <span>Chunks uploaded: <span id="chunkCount" class="font-semibold">0</span></span>
+                    <span>Session ID: <span id="sessionIdDisplay" class="font-mono text-xs">-</span></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:5050/api';
+        
+        let sessionId = null;
+        let mediaRecorder = null;
+        let localStream = null;
+        let recordingStartTime = null;
+        let timerInterval = null;
+        let chunkNumber = 0;
+        let faceDetectionInterval = null;
+        let modelsLoaded = false;
+        
+        // Load face detection models
+        async function loadFaceDetectionModels() {
+            try {
+                console.log('Loading face detection models...');
+                await faceapi.nets.tinyFaceDetector.loadFromUri('https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model');
+                modelsLoaded = true;
+                console.log('Face detection models loaded successfully');
+            } catch (error) {
+                console.error('Error loading face detection models:', error);
+            }
+        }
+        
+        // Start face detection
+        function startFaceDetection() {
+            const video = document.getElementById('videoPreview');
+            const canvas = document.getElementById('faceCanvas');
+            
+            // Match canvas size to video
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            
+            faceDetectionInterval = setInterval(async () => {
+                if (!modelsLoaded || !video.videoWidth) return;
+                
+                try {
+                    const detections = await faceapi.detectAllFaces(
+                        video,
+                        new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.5 })
+                    );
+                    
+                    // Clear canvas
+                    const ctx = canvas.getContext('2d');
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    
+                    // Draw green boxes around detected faces
+                    detections.forEach(detection => {
+                        const box = detection.box;
+                        ctx.strokeStyle = '#00ff00'; // Green color
+                        ctx.lineWidth = 3;
+                        ctx.strokeRect(box.x, box.y, box.width, box.height);
+                        
+                        // Draw face count label
+                        ctx.fillStyle = '#00ff00';
+                        ctx.font = '16px Arial';
+                        ctx.fillText('Face', box.x, box.y - 5);
+                    });
+                    
+                    // Update face count in status
+                    if (detections.length > 0) {
+                        updateStatus(`Recording... ${detections.length} face(s) detected`);
+                    }
+                } catch (error) {
+                    console.error('Face detection error:', error);
+                }
+            }, 100); // Run detection every 100ms
+        }
+        
+        // Stop face detection
+        function stopFaceDetection() {
+            if (faceDetectionInterval) {
+                clearInterval(faceDetectionInterval);
+                faceDetectionInterval = null;
+            }
+        }
+        
+        // Load models on page load
+        window.addEventListener('load', () => {
+            loadFaceDetectionModels();
+        });
+        
+        async function startSession() {
+            console.log('startSession called');
+            
+            const startButton = document.getElementById('startButton');
+            const errorMessage = document.getElementById('errorMessage');
+            
+            // Disable button to prevent double-clicks
+            startButton.disabled = true;
+            startButton.textContent = 'Starting...';
+            errorMessage.classList.add('hidden');
+            
+            const name = document.getElementById('candidateName').value.trim();
+            const candidateId = document.getElementById('candidateId').value.trim() || `candidate_${Date.now()}`;
+            
+            console.log('Name:', name, 'Candidate ID:', candidateId);
+            
+            if (!name) {
+                errorMessage.textContent = 'Please enter your name';
+                errorMessage.classList.remove('hidden');
+                startButton.disabled = false;
+                startButton.textContent = 'Start Recording Session';
+                return;
+            }
+            
+            try {
+                console.log('Requesting camera and microphone access...');
+                startButton.textContent = 'Requesting camera access...';
+                
+                // Get camera and microphone
+                localStream = await navigator.mediaDevices.getUserMedia({
+                    video: { width: 1280, height: 720 },
+                    audio: true
+                });
+                console.log('Media stream obtained:', localStream);
+                
+                // Show recording screen
+                document.getElementById('setupScreen').classList.add('hidden');
+                document.getElementById('recordingScreen').classList.remove('hidden');
+                document.getElementById('displayName').textContent = name;
+                document.getElementById('videoPreview').srcObject = localStream;
+                
+                console.log('Calling backend API to start session...');
+                // Create session on backend
+                const response = await fetch(`${API_BASE}/start_session`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        candidate_id: candidateId,
+                        metadata: { name: name }
+                    })
+                });
+                
+                console.log('Response status:', response.status);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                console.log('Response data:', data);
+                
+                if (data.status === 'success') {
+                    sessionId = data.session_id;
+                    document.getElementById('sessionIdDisplay').textContent = sessionId;
+                    
+                    // Redirect to topic selection for MCQ test
+                    window.location.href = `topic-selection.html?session=${sessionId}`;
+                } else {
+                    throw new Error(data.message || 'Failed to start session');
+                }
+                
+            } catch (error) {
+                console.error('Error starting session:', error);
+                console.error('Error stack:', error.stack);
+                
+                // Show error message
+                errorMessage.textContent = 'Error: ' + error.message;
+                errorMessage.classList.remove('hidden');
+                
+                // Re-enable button
+                startButton.disabled = false;
+                startButton.textContent = 'Start Recording Session';
+                
+                // Stop any media streams
+                if (localStream) {
+                    localStream.getTracks().forEach(track => track.stop());
+                    localStream = null;
+                }
+                
+                // Show setup screen again if we switched
+                document.getElementById('setupScreen').classList.remove('hidden');
+                document.getElementById('recordingScreen').classList.add('hidden');
+            }
+        }
+        
+        function startRecording() {
+            // Start timer
+            recordingStartTime = Date.now();
+            timerInterval = setInterval(updateTimer, 1000);
+            
+            // Start face detection
+            const video = document.getElementById('videoPreview');
+            video.addEventListener('loadeddata', () => {
+                const canvas = document.getElementById('faceCanvas');
+                canvas.width = video.videoWidth;
+                canvas.height = video.videoHeight;
+                startFaceDetection();
+            });
+            
+            // Setup MediaRecorder
+            const options = { mimeType: 'video/webm;codecs=vp8,opus' };
+            mediaRecorder = new MediaRecorder(localStream, options);
+            
+            mediaRecorder.ondataavailable = async (event) => {
+                if (event.data && event.data.size > 0) {
+                    await uploadChunk(event.data);
+                }
+            };
+            
+            mediaRecorder.onerror = (error) => {
+                console.error('MediaRecorder error:', error);
+                updateStatus('Recording error occurred');
+            };
+            
+            // Record in 5-second chunks
+            mediaRecorder.start(5000);
+            updateStatus('Recording started successfully');
+        }
+        
+        async function uploadChunk(blob) {
+            try {
+                const timestamp = (Date.now() - recordingStartTime) / 1000;
+                
+                const formData = new FormData();
+                formData.append('session_id', sessionId);
+                formData.append('chunk_number', chunkNumber);
+                formData.append('timestamp', timestamp);
+                formData.append('video', blob, `chunk_${chunkNumber}.webm`);
+                
+                const response = await fetch(`${API_BASE}/upload_chunk`, {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    chunkNumber++;
+                    document.getElementById('chunkCount').textContent = chunkNumber;
+                    updateStatus(`Uploaded chunk ${chunkNumber}`);
+                } else {
+                    console.error('Upload failed:', data.message);
+                }
+                
+            } catch (error) {
+                console.error('Error uploading chunk:', error);
+            }
+        }
+        
+        function updateTimer() {
+            const elapsed = Math.floor((Date.now() - recordingStartTime) / 1000);
+            const minutes = Math.floor(elapsed / 60);
+            const seconds = elapsed % 60;
+            document.getElementById('timer').textContent = 
+                `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+        }
+        
+        function updateStatus(message) {
+            document.getElementById('statusMessage').textContent = message;
+        }
+        
+        async function endSession() {
+            if (!confirm('Are you sure you want to stop recording and analyze?')) {
+                return;
+            }
+            
+            try {
+                updateStatus('Stopping recording...');
+                
+                // Stop face detection
+                stopFaceDetection();
+                
+                // Stop recording
+                if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+                    mediaRecorder.stop();
+                }
+                
+                // Stop timer
+                if (timerInterval) {
+                    clearInterval(timerInterval);
+                }
+                
+                // Stop media tracks
+                if (localStream) {
+                    localStream.getTracks().forEach(track => track.stop());
+                }
+                
+                updateStatus('Finalizing session...');
+                
+                // End session on backend
+                const response = await fetch(`${API_BASE}/end_session`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ session_id: sessionId })
+                });
+                
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    updateStatus('Session ended. Starting analysis...');
+                    
+                    // Trigger analysis
+                    await runAnalysis();
+                } else {
+                    throw new Error(data.message || 'Failed to end session');
+                }
+                
+            } catch (error) {
+                console.error('Error ending session:', error);
+                alert('Error: ' + error.message);
+            }
+        }
+        
+        async function runAnalysis() {
+            try {
+                updateStatus('Merging video chunks... Please wait.');
+                
+                // Wait longer for video to be merged (increased from 3s to 5s)
+                await new Promise(resolve => setTimeout(resolve, 5000));
+                
+                // First, check if video is ready using the check endpoint
+                let videoReady = false;
+                let checkRetries = 10;
+                
+                while (!videoReady && checkRetries > 0) {
+                    try {
+                        const checkResponse = await fetch(`${API_BASE}/check_video_ready/${sessionId}`);
+                        const checkData = await checkResponse.json();
+                        
+                        if (checkData.ready) {
+                            videoReady = true;
+                            console.log('Video is ready for analysis');
+                        } else {
+                            console.log(`Video not ready, waiting... (${11 - checkRetries}/10)`);
+                            updateStatus(`Processing video... (${11 - checkRetries}/10)`);
+                            await new Promise(resolve => setTimeout(resolve, 3000));
+                            checkRetries--;
+                        }
+                    } catch (error) {
+                        console.error('Error checking video status:', error);
+                        await new Promise(resolve => setTimeout(resolve, 3000));
+                        checkRetries--;
+                    }
+                }
+                
+                if (!videoReady) {
+                    throw new Error('Video processing is taking longer than expected. Please try running analysis from the dashboard.');
+                }
+                
+                updateStatus('Video ready! Starting AI analysis...');
+                
+                // Now run the analysis
+                const response = await fetch(`${API_BASE}/run_full_analysis/${sessionId}`, {
+                    method: 'POST'
+                });
+                
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    updateStatus('Analysis started! Redirecting to dashboard...');
+                    
+                    // Redirect to dashboard with session ID
+                    setTimeout(() => {
+                        window.location.href = `index.html?session=${sessionId}`;
+                    }, 2000);
+                } else {
+                    throw new Error(data.message || 'Analysis failed');
+                }
+                
+            } catch (error) {
+                console.error('Error running analysis:', error);
+                updateStatus('Analysis could not start: ' + error.message);
+                
+                // Show option to go to dashboard
+                if (confirm('Video processing is taking longer than expected. Would you like to go to the dashboard? You can run analysis from there.')) {
+                    window.location.href = `index.html?session=${sessionId}`;
+                } else {
+                    updateStatus('Waiting... You can close this page and check the dashboard later.');
+                }
+            }
+        }
+        
+        // Cleanup on page unload
+        window.addEventListener('beforeunload', (e) => {
+            if (sessionId && mediaRecorder && mediaRecorder.state === 'recording') {
+                e.preventDefault();
+                e.returnValue = 'Recording in progress. Are you sure you want to leave?';
+            }
+        });
+    </script>
+</body>
+</html>

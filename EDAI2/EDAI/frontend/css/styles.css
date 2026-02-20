@@ -1,0 +1,114 @@
+/* Custom styles for NeuroEval Dashboard */
+
+/* Smooth scrolling */
+html {
+    scroll-behavior: smooth;
+}
+
+/* Section visibility */
+.section-content {
+    display: block;
+}
+
+.section-content.hidden {
+    display: none;
+}
+
+/* Active nav link */
+.nav-link.active {
+    background-color: rgb(59 130 246);
+    color: white;
+}
+
+/* Chart container */
+.chart-container {
+    position: relative;
+    height: 400px;
+    width: 100%;
+}
+
+/* Canvas elements need explicit height */
+canvas {
+    max-height: 400px;
+    height: 400px !important;
+    width: 100% !important;
+}
+
+/* Loading spinner */
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.animate-spin {
+    animation: spin 1s linear infinite;
+}
+
+/* Severity badges */
+.severity-high {
+    background-color: #ef4444;
+    color: white;
+    padding: 0.25rem 0.75rem;
+    border-radius: 0.5rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.severity-medium {
+    background-color: #f59e0b;
+    color: white;
+    padding: 0.25rem 0.75rem;
+    border-radius: 0.5rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.severity-low {
+    background-color: #3b82f6;
+    color: white;
+    padding: 0.25rem 0.75rem;
+    border-radius: 0.5rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+/* Score indicators */
+.score-excellent {
+    color: #10b981;
+}
+
+.score-good {
+    color: #3b82f6;
+}
+
+.score-moderate {
+    color: #f59e0b;
+}
+
+.score-poor {
+    color: #ef4444;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    aside {
+        transform: translateX(-100%);
+        transition: transform 0.3s;
+    }
+    
+    aside.open {
+        transform: translateX(0);
+    }
+    
+    main {
+        margin-left: 0;
+    }
+}
+
+/* Dark mode transitions */
+* {
+    transition: background-color 0.2s, color 0.2s;
+}
+
+

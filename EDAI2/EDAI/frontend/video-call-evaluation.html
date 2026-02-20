@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Video Call - NeuroEval</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+    <style>
+        .video-container {
+            position: relative;
+            background: #1a1a1a;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+        
+        video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .local-video {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            width: 200px;
+            height: 150px;
+            border: 2px solid white;
+            border-radius: 8px;
+            z-index: 10;
+        }
+        
+        .control-btn {
+            transition: all 0.3s;
+        }
+        
+        .control-btn:hover {
+            transform: scale(1.1);
+        }
+        
+        .control-btn.active {
+            background: #ef4444;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-gray-900 via-blue-900 to-gray-900 min-h-screen text-white">
+    
+    <!-- Setup Screen -->
+    <div id="setupScreen" class="container mx-auto px-4 py-12">
+        <div class="max-w-2xl mx-auto">
+            <div class="text-center mb-8">
+                <h1 class="text-4xl font-bold mb-4">Video Call Evaluation</h1>
+                <p class="text-gray-300">Start or join a video call session</p>
+            </div>
+            
+            <div class="bg-gray-800 rounded-2xl p-8 border border-gray-700">
+                <div class="mb-6">
+                    <label class="block text-sm font-medium mb-2">Your Name</label>
+                    <input type="text" id="userName" placeholder="Enter your name" 
+                           class="w-full px-4 py-3 bg-gray-700 border border-gray-600 rounded-lg focus:outline-none focus:border-purple-500">
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                    <button onclick="createRoom()" 
+                            class="py-4 bg-purple-600 hover:bg-purple-700 rounded-lg font-semibold transition-colors">
+                        Create New Room
+                    </button>
+                    <button onclick="showJoinForm()" 
+                            class="py-4 bg-blue-600 hover:bg-blue-700 rounded-lg font-semibold transition-colors">
+                        Join Existing Room
+                    </button>
+                </div>
+                
+                <!-- Join Room Form (Hidden by default) -->
+                <div id="joinForm" class="hidden">
+                    <div class="border-t border-gray-700 pt-6">
+                        <label class="block text-sm font-medium mb-2">Room ID</label>
+                        <div class="flex gap-2">
+                            <input type="text" id="roomIdInput" placeholder="Enter Room ID" 
+                                   class="flex-1 px-4 py-3 bg-gray-700 border border-gray-600 rounded-lg focus:outline-none focus:border-blue-500">
+                            <button onclick="joinRoom()" 
+                                    class="px-6 py-3 bg-blue-600 hover:bg-blue-700 rounded-lg font-semibold transition-colors">
+                                Join
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Room Created Info (Hidden by default) -->
+                <div id="roomInfo" class="hidden">
+                    <div class="bg-green-900/30 border border-green-500 rounded-lg p-6">
+                        <h3 class="text-lg font-semibold mb-3 text-green-400">Room Created!</h3>
+                        <div class="mb-4">
+                            <label class="block text-sm font-medium mb-2">Room ID:</label>
+                            <div class="flex gap-2">
+                                <input type="text" id="roomIdDisplay" readonly 
+                                       class="flex-1 px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg">
+                                <button onclick="copyRoomId()" 
+                                        class="px-4 py-2 bg-purple-600 hover:bg-purple-700 rounded-lg transition-colors">
+                                    Copy
+                                </button>
+                            </div>
+                        </div>
+                        <p class="text-sm text-gray-300 mb-4">Share this Room ID with the other person to join the call.</p>
+                        <button onclick="startCall()" 
+                                class="w-full py-3 bg-green-600 hover:bg-green-700 rounded-lg font-semibold transition-colors">
+                            Start Video Call
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="text-center mt-6">
+                <a href="start-evaluation.html" class="text-gray-400 hover:text-white transition-colors">
+                    ← Back to Start
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Video Call Screen -->
+    <div id="callScreen" class="hidden h-screen flex flex-col">
+        <!-- Header -->
+        <div class="bg-gray-900/95 px-6 py-4 flex items-center justify-between">
+            <div>
+                <h2 class="text-xl font-semibold">Video Call</h2>
+                <p class="text-sm text-gray-400">Room: <span id="currentRoomId"></span></p>
+            </div>
+            <div class="flex items-center gap-4">
+                <span id="connectionStatus" class="text-sm text-yellow-400">Waiting for participant...</span>
+                <button onclick="endCall()" 
+                        class="px-4 py-2 bg-red-600 hover:bg-red-700 rounded-lg transition-colors">
+                    End Call
+                </button>
+            </div>
+        </div>
+        
+        <!-- Video Area -->
+        <div class="flex-1 p-4">
+            <div class="h-full video-container">
+                <!-- Remote Video (Main) -->
+                <video id="remoteVideo" autoplay playsinline class="w-full h-full"></video>
+                
+                <!-- Local Video (Picture-in-Picture) -->
+                <div class="local-video video-container">
+                    <video id="localVideo" autoplay muted playsinline></video>
+                </div>
+                
+                <!-- No Video Placeholder -->
+                <div id="noVideoPlaceholder" class="absolute inset-0 flex items-center justify-center">
+                    <div class="text-center">
+                        <div class="w-24 h-24 bg-gray-700 rounded-full flex items-center justify-center mx-auto mb-4">
+                            <svg class="w-12 h-12 text-gray-400" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"></path>
+                            </svg>
+                        </div>
+                        <p class="text-gray-400">Waiting for remote participant...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Controls -->
+        <div class="bg-gray-900/95 px-6 py-6">
+            <div class="flex items-center justify-center gap-4">
+                <button id="toggleVideo" onclick="toggleVideo()" 
+                        class="control-btn w-14 h-14 bg-gray-700 hover:bg-gray-600 rounded-full flex items-center justify-center">
+                    <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 20 20">
+                        <path d="M2 6a2 2 0 012-2h6a2 2 0 012 2v8a2 2 0 01-2 2H4a2 2 0 01-2-2V6zM14.553 7.106A1 1 0 0014 8v4a1 1 0 00.553.894l2 1A1 1 0 0018 13V7a1 1 0 00-1.447-.894l-2 1z"></path>
+                    </svg>
+                </button>
+                
+                <button id="toggleAudio" onclick="toggleAudio()" 
+                        class="control-btn w-14 h-14 bg-gray-700 hover:bg-gray-600 rounded-full flex items-center justify-center">
+                    <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M7 4a3 3 0 016 0v4a3 3 0 11-6 0V4zm4 10.93A7.001 7.001 0 0017 8a1 1 0 10-2 0A5 5 0 015 8a1 1 0 00-2 0 7.001 7.001 0 006 6.93V17H6a1 1 0 100 2h8a1 1 0 100-2h-3v-2.07z" clip-rule="evenodd"></path>
+                    </svg>
+                </button>
+                
+                <button onclick="shareScreen()" 
+                        class="control-btn w-14 h-14 bg-gray-700 hover:bg-gray-600 rounded-full flex items-center justify-center">
+                    <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M3 5a2 2 0 012-2h10a2 2 0 012 2v8a2 2 0 01-2 2h-2.22l.123.489.804.804A1 1 0 0113 18H7a1 1 0 01-.707-1.707l.804-.804L7.22 15H5a2 2 0 01-2-2V5zm5.771 7H5V5h10v7H8.771z" clip-rule="evenodd"></path>
+                    </svg>
+                </button>
+                
+                <button onclick="endCall()" 
+                        class="control-btn w-14 h-14 bg-red-600 hover:bg-red-700 rounded-full flex items-center justify-center">
+                    <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 20 20">
+                        <path d="M2 3a1 1 0 011-1h2.153a1 1 0 01.986.836l.74 4.435a1 1 0 01-.54 1.06l-1.548.773a11.037 11.037 0 006.105 6.105l.774-1.548a1 1 0 011.059-.54l4.435.74a1 1 0 01.836.986V17a1 1 0 01-1 1h-2C7.82 18 2 12.18 2 5V3z"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let localStream;
+        let remoteStream;
+        let peerConnection;
+        let roomId;
+        let isVideoEnabled = true;
+        let isAudioEnabled = true;
+        let socket;
+        
+        // Recording variables
+        let mediaRecorder = null;
+        let recordedChunks = [];
+        let sessionId = null;
+        let recordingStartTime = null;
+        let chunkCounter = 0;
+        const API_BASE_URL = 'http://localhost:5050/api';
+        
+        // Connect to Socket.IO server
+        function connectSocket() {
+            socket = io('http://localhost:5050');
+            
+            socket.on('connect', () => {
+                console.log('Connected to signaling server');
+            });
+            
+            socket.on('user-joined', (data) => {
+                console.log('User joined:', data.userId);
+                document.getElementById('connectionStatus').textContent = '🔄 Connecting...';
+                // Create and send offer
+                createOffer();
+            });
+            
+            socket.on('offer', async (data) => {
+                console.log('Received offer');
+                await handleOffer(data.offer);
+            });
+            
+            socket.on('answer', async (data) => {
+                console.log('Received answer');
+                await handleAnswer(data.answer);
+            });
+            
+            socket.on('ice-candidate', async (data) => {
+                console.log('Received ICE candidate');
+                await handleIceCandidate(data.candidate);
+            });
+            
+            socket.on('user-left', (data) => {
+                console.log('User left:', data.userId);
+                document.getElementById('connectionStatus').textContent = 'User disconnected';
+                document.getElementById('connectionStatus').classList.remove('text-green-400');
+                document.getElementById('connectionStatus').classList.add('text-red-400');
+            });
+        }
+        
+        // WebRTC Configuration
+        const configuration = {
+            iceServers: [
+                { urls: 'stun:stun.l.google.com:19302' },
+                { urls: 'stun:stun1.l.google.com:19302' }
+            ]
+        };
+        
+        function generateRoomId() {
+            return Math.random().toString(36).substring(2, 8).toUpperCase();
+        }
+        
+        function createRoom() {
+            const userName = document.getElementById('userName').value.trim();
+            if (!userName) {
+                alert('Please enter your name');
+                return;
+            }
+            
+            roomId = generateRoomId();
+            document.getElementById('roomIdDisplay').value = roomId;
+            document.getElementById('roomInfo').classList.remove('hidden');
+        }
+        
+        function showJoinForm() {
+            const userName = document.getElementById('userName').value.trim();
+            if (!userName) {
+                alert('Please enter your name');
+                return;
+            }
+            
+            document.getElementById('joinForm').classList.remove('hidden');
+        }
+        
+        function joinRoom() {
+            const userName = document.getElementById('userName').value.trim();
+            const inputRoomId = document.getElementById('roomIdInput').value.trim().toUpperCase();
+            
+            if (!userName || !inputRoomId) {
+                alert('Please enter your name and room ID');
+                return;
+            }
+            
+            roomId = inputRoomId;
+            startCall();
+        }
+        
+        function copyRoomId() {
+            const roomIdText = document.getElementById('roomIdDisplay').value;
+            navigator.clipboard.writeText(roomIdText);
+            alert('Room ID copied to clipboard!');
+        }
+        
+        async function startCall() {
+            try {
+                // Create session first
+                await createSession();
+                
+                // Connect to signaling server
+                connectSocket();
+                
+                // Get user media
+                localStream = await navigator.mediaDevices.getUserMedia({
+                    video: true,
+                    audio: true
+                });
+                
+                document.getElementById('localVideo').srcObject = localStream;
+                
+                // Show call screen
+                document.getElementById('setupScreen').classList.add('hidden');
+                document.getElementById('callScreen').classList.remove('hidden');
+                document.getElementById('currentRoomId').textContent = roomId;
+                
+                // Initialize peer connection
+                initializePeerConnection();
+                
+                // Join room
+                socket.emit('join-room', { roomId });
+                
+                // Start recording
+                startRecording();
+                
+            } catch (error) {
+                console.error('Error accessing media devices:', error);
+                alert('Could not access camera/microphone. Please check permissions.');
+            }
+        }
+        
+        async function createSession() {
+            try {
+                const candidateName = document.getElementById('candidateName').value || 'Video Call Participant';
+                const candidateId = document.getElementById('candidateId').value || `videocall_${Date.now()}`;
+                
+                const response = await fetch(`${API_BASE_URL}/create_session`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        candidate_name: candidateName,
+                        candidate_id: candidateId,
+                        evaluation_type: 'video_call'
+                    })
+                });
+                
+                const data = await response.json();
+                if (data.status === 'success') {
+                    sessionId = data.session_id;
+                    console.log('Session created:', sessionId);
+                } else {
+                    throw new Error('Failed to create session');
+                }
+            } catch (error) {
+                console.error('Error creating session:', error);
+                throw error;
+            }
+        }
+        
+        function startRecording() {
+            if (!localStream) return;
+            
+            try {
+                recordedChunks = [];
+                chunkCounter = 0;
+                recordingStartTime = Date.now();
+                
+                // Create MediaRecorder
+                mediaRecorder = new MediaRecorder(localStream, {
+                    mimeType: 'video/webm;codecs=vp8,opus'
+                });
+                
+                mediaRecorder.ondataavailable = async (event) => {
+                    if (event.data.size > 0) {
+                        recordedChunks.push(event.data);
+                        
+                        // Upload chunk
+                        const chunk = event.data;
+                        const chunkNumber = chunkCounter++;
+                        await uploadChunk(chunk, chunkNumber);
+                    }
+                };
+                
+                mediaRecorder.onerror = (error) => {
+                    console.error('MediaRecorder error:', error);
+                };
+                
+                // Start recording in 5-second chunks
+                mediaRecorder.start(5000);
+                console.log('Recording started');
+                
+                // Update UI
+                document.getElementById('connectionStatus').innerHTML = '🔴 Recording...';
+                
+            } catch (error) {
+                console.error('Error starting recording:', error);
+            }
+        }
+        
+        async function uploadChunk(chunk, chunkNumber) {
+            try {
+                const formData = new FormData();
+                formData.append('chunk', chunk, `chunk_${chunkNumber}.webm`);
+                formData.append('session_id', sessionId);
+                formData.append('chunk_number', chunkNumber);
+                
+                const response = await fetch(`${API_BASE_URL}/upload_chunk`, {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                if (data.status !== 'success') {
+                    console.error('Chunk upload failed:', data.message);
+                }
+            } catch (error) {
+                console.error('Error uploading chunk:', error);
+            }
+        }
+        
+        function initializePeerConnection() {
+            peerConnection = new RTCPeerConnection(configuration);
+            
+            // Add local stream tracks
+            localStream.getTracks().forEach(track => {
+                peerConnection.addTrack(track, localStream);
+            });
+            
+            // Handle remote stream
+            peerConnection.ontrack = (event) => {
+                if (!remoteStream) {
+                    remoteStream = new MediaStream();
+                    document.getElementById('remoteVideo').srcObject = remoteStream;
+                    document.getElementById('noVideoPlaceholder').classList.add('hidden');
+                    document.getElementById('connectionStatus').textContent = 'Connected';
+                    document.getElementById('connectionStatus').classList.remove('text-yellow-400');
+                    document.getElementById('connectionStatus').classList.add('text-green-400');
+                }
+                remoteStream.addTrack(event.track);
+            };
+            
+            // Handle ICE candidates
+            peerConnection.onicecandidate = (event) => {
+                if (event.candidate) {
+                    socket.emit('ice-candidate', { 
+                        roomId, 
+                        candidate: event.candidate 
+                    });
+                }
+            };
+            
+            // Handle connection state
+            peerConnection.onconnectionstatechange = () => {
+                console.log('Connection state:', peerConnection.connectionState);
+                if (peerConnection.connectionState === 'disconnected') {
+                    document.getElementById('connectionStatus').textContent = 'Disconnected';
+                    document.getElementById('connectionStatus').classList.remove('text-green-400');
+                    document.getElementById('connectionStatus').classList.add('text-red-400');
+                }
+            };
+        }
+        
+        async function createOffer() {
+            try {
+                const offer = await peerConnection.createOffer();
+                await peerConnection.setLocalDescription(offer);
+                socket.emit('offer', { roomId, offer });
+            } catch (error) {
+                console.error('Error creating offer:', error);
+            }
+        }
+        
+        async function handleOffer(offer) {
+            try {
+                await peerConnection.setRemoteDescription(new RTCSessionDescription(offer));
+                const answer = await peerConnection.createAnswer();
+                await peerConnection.setLocalDescription(answer);
+                socket.emit('answer', { roomId, answer });
+            } catch (error) {
+                console.error('Error handling offer:', error);
+            }
+        }
+        
+        async function handleAnswer(answer) {
+            try {
+                await peerConnection.setRemoteDescription(new RTCSessionDescription(answer));
+            } catch (error) {
+                console.error('Error handling answer:', error);
+            }
+        }
+        
+        async function handleIceCandidate(candidate) {
+            try {
+                await peerConnection.addIceCandidate(new RTCIceCandidate(candidate));
+            } catch (error) {
+                console.error('Error handling ICE candidate:', error);
+            }
+        }
+        
+        function toggleVideo() {
+            isVideoEnabled = !isVideoEnabled;
+            localStream.getVideoTracks()[0].enabled = isVideoEnabled;
+            
+            const btn = document.getElementById('toggleVideo');
+            if (!isVideoEnabled) {
+                btn.classList.add('active');
+            } else {
+                btn.classList.remove('active');
+            }
+        }
+        
+        function toggleAudio() {
+            isAudioEnabled = !isAudioEnabled;
+            localStream.getAudioTracks()[0].enabled = isAudioEnabled;
+            
+            const btn = document.getElementById('toggleAudio');
+            if (!isAudioEnabled) {
+                btn.classList.add('active');
+            } else {
+                btn.classList.remove('active');
+            }
+        }
+        
+        async function shareScreen() {
+            try {
+                const screenStream = await navigator.mediaDevices.getDisplayMedia({
+                    video: true
+                });
+                
+                const screenTrack = screenStream.getVideoTracks()[0];
+                const sender = peerConnection.getSenders().find(s => s.track.kind === 'video');
+                sender.replaceTrack(screenTrack);
+                
+                screenTrack.onended = () => {
+                    const videoTrack = localStream.getVideoTracks()[0];
+                    sender.replaceTrack(videoTrack);
+                };
+                
+            } catch (error) {
+                console.error('Error sharing screen:', error);
+            }
+        }
+        
+        async function endCall() {
+            // Stop recording first
+            if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+                mediaRecorder.stop();
+                
+                // Wait a bit for final chunk
+                await new Promise(resolve => setTimeout(resolve, 1000));
+            }
+            
+            // Stop media streams
+            if (localStream) {
+                localStream.getTracks().forEach(track => track.stop());
+            }
+            
+            if (peerConnection) {
+                peerConnection.close();
+            }
+            
+            // Leave room and disconnect socket
+            if (socket) {
+                socket.emit('leave-room', { roomId });
+                socket.disconnect();
+            }
+            
+            // Finalize recording and trigger analysis
+            if (sessionId) {
+                await finalizeAndAnalyze();
+            } else {
+                window.location.href = 'start-evaluation.html';
+            }
+        }
+        
+        async function finalizeAndAnalyze() {
+            try {
+                // Show processing message
+                document.getElementById('callScreen').innerHTML = `
+                    <div class="flex flex-col items-center justify-center h-screen">
+                        <div class="text-center">
+                            <div class="animate-spin rounded-full h-16 w-16 border-b-2 border-white mx-auto mb-4"></div>
+                            <h2 class="text-2xl font-bold mb-2">Processing Video...</h2>
+                            <p class="text-gray-300 mb-4">Merging video chunks</p>
+                            <div class="w-64 bg-gray-700 rounded-full h-2 mx-auto">
+                                <div id="progressBar" class="bg-blue-600 h-2 rounded-full transition-all" style="width: 0%"></div>
+                            </div>
+                            <p id="statusText" class="text-sm text-gray-400 mt-2">Step 1 of 3</p>
+                        </div>
+                    </div>
+                `;
+                
+                // Step 1: Finalize upload (merge chunks)
+                updateProgress(33, 'Step 1 of 3: Merging video chunks...');
+                const finalizeResponse = await fetch(`${API_BASE_URL}/finalize_upload`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ session_id: sessionId })
+                });
+                
+                const finalizeData = await finalizeResponse.json();
+                if (finalizeData.status !== 'success') {
+                    throw new Error('Failed to finalize video');
+                }
+                
+                // Wait for video to be ready
+                await waitForVideoReady();
+                
+                // Step 2: Run analysis
+                updateProgress(66, 'Step 2 of 3: Analyzing behavior...');
+                const analysisResponse = await fetch(`${API_BASE_URL}/run_full_analysis/${sessionId}`, {
+                    method: 'POST'
+                });
+                
+                const analysisData = await analysisResponse.json();
+                if (analysisData.status !== 'success') {
+                    throw new Error('Analysis failed');
+                }
+                
+                // Step 3: Complete
+                updateProgress(100, 'Step 3 of 3: Generating report...');
+                await new Promise(resolve => setTimeout(resolve, 1000));
+                
+                // Redirect to dashboard
+                window.location.href = `index.html?session=${sessionId}`;
+                
+            } catch (error) {
+                console.error('Error in finalize and analyze:', error);
+                alert('Error processing video. Redirecting to dashboard...');
+                window.location.href = 'index.html';
+            }
+        }
+        
+        async function waitForVideoReady() {
+            const maxAttempts = 10;
+            for (let i = 0; i < maxAttempts; i++) {
+                try {
+                    const response = await fetch(`${API_BASE_URL}/check_video_ready/${sessionId}`);
+                    const data = await response.json();
+                    
+                    if (data.ready) {
+                        return true;
+                    }
+                } catch (error) {
+                    console.error('Error checking video status:', error);
+                }
+                
+                // Wait 3 seconds before next check
+                await new Promise(resolve => setTimeout(resolve, 3000));
+            }
+            
+            throw new Error('Video not ready after waiting');
+        }
+        
+        function updateProgress(percent, text) {
+            const progressBar = document.getElementById('progressBar');
+            const statusText = document.getElementById('statusText');
+            
+            if (progressBar) progressBar.style.width = percent + '%';
+            if (statusText) statusText.textContent = text;
+        }
+        
+        // Auto-create offer when room is created
+        window.addEventListener('load', () => {
+            // Check if there's a room ID in URL
+            const urlParams = new URLSearchParams(window.location.search);
+            const urlRoomId = urlParams.get('room');
+            if (urlRoomId) {
+                document.getElementById('roomIdInput').value = urlRoomId;
+                showJoinForm();
+            }
+        });
+    </script>
+</body>
+</html>
